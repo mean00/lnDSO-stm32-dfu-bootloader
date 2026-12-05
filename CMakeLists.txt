@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
-    set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_SOURCE_DIR}/toolchain_arm_gd32fx_clang.cmake")
+  set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_SOURCE_DIR}/toolchain_arm_gd32fx_clang.cmake")
 endif()
 
 project(lnDSOBootloader LANGUAGES C CXX ASM)
@@ -54,29 +54,6 @@ add_library(miniEsprit STATIC
 )
 target_link_libraries(miniEsprit PUBLIC bootloader_common)
 
-include(stage2_ili.cmake)
-target_link_libraries(ili PUBLIC bootloader_common)
-
-# Stage 2: RAM-resident USB DFU handler (embedded into Stage 1)
-add_executable(swindle_gd_stage2
-    arm_gd32fx/vector_table.S
-    src_stage2/usb.cpp
-    src_stage2/dfu.cpp
-    src_common/stubs.cpp
-)
-target_include_directories(swindle_gd_stage2 PRIVATE src_common src_stage2)
-target_link_libraries(swindle_gd_stage2 PRIVATE ili miniEsprit c m)
-target_link_options(swindle_gd_stage2 PRIVATE
-    "-T${CMAKE_CURRENT_SOURCE_DIR}/linker/stage2.ld"
-    "-Wl,-Map,$<TARGET_FILE:swindle_gd_stage2>.map"
-)
-
-add_custom_command(TARGET swindle_gd_stage2 POST_BUILD
-    COMMAND "${CMAKE_OBJCOPY}" -Obinary "$<TARGET_FILE:swindle_gd_stage2>" "$<TARGET_FILE:swindle_gd_stage2>.bin"
-    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/bin2h.py" "$<TARGET_FILE:swindle_gd_stage2>.bin" > "${CMAKE_CURRENT_BINARY_DIR}/stage2_payload.h"
-    COMMENT "Generating stage2_payload.h"
-)
-
 # Stage 1: Flash-resident bootloader
 add_executable(swindle_gd_bootloader
     src_stage1/main.cpp
@@ -86,8 +63,9 @@ add_executable(swindle_gd_bootloader
     arm_gd32fx/start.cpp
     arm_gd32fx/vector_table.S
 )
+add_subdirectory(src_stage2)
 add_dependencies(swindle_gd_bootloader swindle_gd_stage2)
-target_include_directories(swindle_gd_bootloader PRIVATE src_common src_stage1)
+target_include_directories(swindle_gd_bootloader PRIVATE src_common src_stage1 ${CMAKE_BINARY_DIR}/src_stage2)
 target_link_libraries(swindle_gd_bootloader PRIVATE miniEsprit m)
 target_link_options(swindle_gd_bootloader PRIVATE
     "-T${CMAKE_CURRENT_BINARY_DIR}/linker_script.ld"
@@ -95,9 +73,9 @@ target_link_options(swindle_gd_bootloader PRIVATE
 )
 
 if(USE_GD32_CRYSTALLESS)
-    set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm_nocrystal)
+  set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm_nocrystal)
 else()
-    set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm)
+  set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm)
 endif()
 
 add_custom_command(TARGET swindle_gd_bootloader POST_BUILD

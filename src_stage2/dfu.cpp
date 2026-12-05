@@ -7,6 +7,7 @@
 #include "lnRCU.h"
 #include "lnRCU_priv.h"
 #include "registers.h"
+#include "lcd.h"
 #include "usb.h"
 #include "usb_vid_pid.h"
 #include <cstdint>
@@ -58,7 +59,6 @@ static struct
     uint16_t blocknum;                        /**< Current block number from host. */
 } prog;
 //
-extern void lcdRun();
 extern void xstrcpy(char *tgt, const char *src);
 extern void xstrcat(char *tgt, const char *src);
 //
@@ -494,6 +494,7 @@ static void runDfu()
 
     get_dev_unique_id(serial_no);
     prepare_memory_layout();
+    lcdInit();
     usb_init();
 
     lnPinMode(LED, lnOUTPUT);
@@ -501,6 +502,7 @@ static void runDfu()
     lnPinMode(LED3, lnOUTPUT);
     bool led = false;
     nextTick = sysTick + 100;
+    uint32_t nextAnimTick = sysTick + 50;
     while (1)
     {
         // Poll based approach
@@ -509,6 +511,11 @@ static void runDfu()
         {
             // USB device must detach, we just reset...
             _full_system_reset();
+        }
+        if ((int32_t)(sysTick - nextAnimTick) >= 0)
+        {
+            nextAnimTick += 50;
+            lcdNextAnimFrame();
         }
         if (sysTick > nextTick)
         {

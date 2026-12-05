@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+#include "esprit.h"
 #include <ili9341_stm32_parallel8.h>
 
 // TFT width and height default global variables
@@ -208,7 +209,8 @@ static uint8_t read8()
     wait();
     ILI_RD_ACTIVE;
     wait();
-    uint8_t u = lnReadPort(1) & 0xff;
+    uint8_t u;
+    ILI_READ_8BIT(u);
     ILI_RD_IDLE;
     wait();
     return u;
@@ -227,7 +229,7 @@ uint32_t ili_readRegister32(int r)
     ILI_DC_DAT;
 
     for (int i = PB0; i < PB8; i++)
-        lnPinMode(i, lnINPUT_PULLUP);
+        lnPinMode((lnPin)i, lnINPUT_PULLUP);
 
     uint32_t u = 0;
     for (int i = 0; i < 4; i++)
@@ -236,13 +238,13 @@ uint32_t ili_readRegister32(int r)
     }
 
     for (int i = PB0; i < PB8; i++)
-        lnPinMode(i, lnOUTPUT);
+        lnPinMode((lnPin)i, lnOUTPUT);
     return u;
 }
 
 #define DSO_RESET_PIN PA6
 
-void setPinToDefault(int pin)
+void setPinToDefault(lnPin pin)
 {
     lnDigitalWrite(pin, 1);
     lnPinMode(pin, lnOUTPUT);
@@ -251,7 +253,7 @@ void setPinToDefault(int pin)
 void ili_init()
 {
     for (int i = PB0; i < PB10; i++)
-        setPinToDefault(i);
+        setPinToDefault((lnPin)i);
     setPinToDefault(DSO_RESET_PIN);
     setPinToDefault(PC13);
     setPinToDefault(PC14);

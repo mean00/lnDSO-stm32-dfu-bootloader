@@ -35,8 +35,8 @@ static void lnExtiSWDOnly();
 
 extern "C" uint32_t ch32_crc(uint32_t addr, uint32_t len_in_u32);
 
-#define FORCE_DFU_PIN 14
-#define FORCE_DFU_IO PB14
+#define FORCE_DFU_PIN 7
+#define FORCE_DFU_IO PB7
 #define FLASH_START_ADDR 0x08000000UL
 #define RAM_START_ADDR 0x20000000UL
 #define VTOR_ADDR 0xE000ED08UL
@@ -135,6 +135,8 @@ int main(void)
     if (!lnDigitalRead(FORCE_DFU_IO)) // "OK" Key pressed
         go_dfu |= 1;
 
+    go_dfu = 1;
+
     if (!go_dfu && (sig >> 20) != 0x200)
         go_dfu |= 2;
     RCC_CSR |= RCC_CSR_RMVF; // Clear reset flag
@@ -157,6 +159,14 @@ int main(void)
         {
             go_dfu = 1; // absurd size
         }
+    }
+    if (!go_dfu)
+    {
+        lnPinMode(PB7, lnINPUT_PULLUP);
+        for (int i = 0; i < 10; i++)
+            __asm__("nop");
+        if (!lnDigitalRead(PB7))
+            go_dfu |= 8;
     }
     clear_reboot_flags();
     // go_dfu=1;
