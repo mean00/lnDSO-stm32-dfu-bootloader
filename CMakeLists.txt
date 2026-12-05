@@ -20,7 +20,7 @@ set(LN_BOOTLOADER_SIZE 16)
 set(LN_MCU_SPEED 72000000)
 
 set(BOOTLOADER_SIZE 8)
-set(APP_SIZE 240)
+set(APP_SIZE 120)
 set(APP_START 0x8000000)
 
 configure_file(flash_config.h.in "${CMAKE_CURRENT_BINARY_DIR}/flash_config.h" @ONLY)

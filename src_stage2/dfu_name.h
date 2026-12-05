@@ -1,7 +1,7 @@
 #if 1
 
 const char *_usb_strings[5] = {"davidgf.net (libopencm3 based)", // iManufacturer
-                               "Swindle bootloader_" VERSION "", // iProduct
+                               "lnDSO_" VERSION "",              // iProduct
                                serial_no,                        // iSerialNumber
                                // Interface desc string
                                /* This string is used by ST Microelectronics' DfuSe utility. */

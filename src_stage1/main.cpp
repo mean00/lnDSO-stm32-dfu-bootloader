@@ -135,7 +135,7 @@ int main(void)
     if (!lnDigitalRead(FORCE_DFU_IO)) // "OK" Key pressed
         go_dfu |= 1;
 
-    go_dfu = 1;
+    // go_dfu = 1;
 
     if (!go_dfu && (sig >> 20) != 0x200)
         go_dfu |= 2;

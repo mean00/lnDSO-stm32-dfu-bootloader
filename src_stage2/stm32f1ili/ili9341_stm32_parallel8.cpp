@@ -242,7 +242,8 @@ uint32_t ili_readRegister32(int r)
     return u;
 }
 
-#define DSO_RESET_PIN PA6
+#define DSO_RESET_PIN PB9
+#define DSO_RD_PIN PA6
 
 void setPinToDefault(lnPin pin)
 {
@@ -252,9 +253,10 @@ void setPinToDefault(lnPin pin)
 
 void ili_init()
 {
-    for (int i = PB0; i < PB10; i++)
+    for (int i = PB0; i < PB8; i++)
         setPinToDefault((lnPin)i);
     setPinToDefault(DSO_RESET_PIN);
+    setPinToDefault(DSO_RD_PIN);
     setPinToDefault(PC13);
     setPinToDefault(PC14);
     setPinToDefault(PC15);

@@ -4,10 +4,10 @@
 #include "lnCpuID.h"
 #include "lnSystemTime.h"
 // #include "reboot.h"
+#include "lcd.h"
 #include "lnRCU.h"
 #include "lnRCU_priv.h"
 #include "registers.h"
-#include "lcd.h"
 #include "usb.h"
 #include "usb_vid_pid.h"
 #include <cstdint>
@@ -30,8 +30,6 @@ static inline uint32_t read_u32(const uint8_t *p)
 
 #ifdef USE_GD32_CRYSTALLESS
 #define LED PA0
-#else
-#define LED PC13
 #endif
 #define LED2 PA8
 #define LED3 PB13
@@ -102,6 +100,13 @@ static int is_gd32(void)
     return (lnCpuID::vendor() == lnCpuID::LN_VENDOR_GD);
 }
 
+static int get_effective_flash_kb()
+{
+    int flash_size = lnCpuID::flashSize();
+    const int max_flash = FLASH_BOOTLDR_SIZE_KB + FLASH_APP_SIZE_KB;
+    return (flash_size > max_flash) ? max_flash : flash_size;
+}
+
 /**
  * @brief Build the DfuSe memory-layout string and store it in the global
  *        memory_layout buffer.
@@ -111,11 +116,11 @@ static int is_gd32(void)
  * read-only and the remaining flash as programmable.
  *
  * The available user-flash size is computed from the chip's flashSize()
- * minus the bootloader reservation.
+ * capped to FLASH_BOOTLDR_SIZE_KB + FLASH_APP_SIZE_KB.
  */
 static void prepare_memory_layout()
 {
-    int flash_size = lnCpuID::flashSize();
+    int flash_size = get_effective_flash_kb();
     int user_kb = flash_size - FLASH_BOOTLDR_SIZE_KB;
     uint32_t page_size = get_flash_page_size();
     int page_size_kb = page_size / 1024;
@@ -165,11 +170,11 @@ static const char hcharset[16 + 1] = "0123456789abcdef";
 static void get_dev_unique_id(char *s)
 {
     volatile uint8_t *unique_id = (volatile uint8_t *)0x1FFFF7E8;
-    s[0] = 'S';
-    s[1] = 'W';
-    s[2] = 'I';
-    s[3] = 'N';
-    s[4] = 'D';
+    s[0] = 'L';
+    s[1] = 'N';
+    s[2] = 'D';
+    s[3] = 'S';
+    s[4] = 'O';
     s[5] = '_';
     /* Fetch serial number from chip's unique ID */
     for (int i = 6; i < 24; i += 2)
@@ -234,7 +239,7 @@ static void usbdfu_getstatus_complete(struct usb_setup_data *req)
     (void)req;
 
     // Protect the flash by only writing to the valid flash area
-    const int flash_size = lnCpuID::flashSize(); // in kB
+    const int flash_size = get_effective_flash_kb(); // in kB
     const uint32_t start_addr = FLASH_BASE_ADDR + (FLASH_BOOTLDR_SIZE_KB * 1024);
     const uint32_t end_addr = FLASH_BASE_ADDR + (flash_size * 1024);
 
@@ -372,7 +377,7 @@ enum usbd_request_return_codes usbdfu_control_request(struct usb_setup_data *req
             // From formula Address_Pointer + ((wBlockNum - 2)*wTransferSize)
             uint32_t baseaddr = prog.addr + ((req->wValue - 2) * DFU_TRANSFER_SIZE);
             const uint32_t start_addr = FLASH_BASE_ADDR + (FLASH_BOOTLDR_SIZE_KB * 1024);
-            const uint32_t end_addr = FLASH_BASE_ADDR + (lnCpuID::flashSize() * 1024);
+            const uint32_t end_addr = FLASH_BASE_ADDR + (get_effective_flash_kb() * 1024);
             if (baseaddr >= start_addr && baseaddr + DFU_TRANSFER_SIZE <= end_addr)
             {
                 memcpy(usbd_control_buffer, (void *)baseaddr, DFU_TRANSFER_SIZE);
@@ -450,6 +455,9 @@ static void setupForUsb()
     lnPeripherals::enable(pGPIOB);
     lnPeripherals::enable(pGPIOC);
     lnPeripherals::enable(pAF);
+    // Disable JTAG (frees PB3/PB4 for LCD D3/D4) while keeping SWD enabled
+    volatile uint32_t *afio_mapr = (volatile uint32_t *)0x40010004U;
+    *afio_mapr = (*afio_mapr & ~(7U << 24)) | (2U << 24);
     // start tick interrupt
     sysTick = 0;
     portNVIC_SYSTICK_CTRL_REG = 0UL;
@@ -497,7 +505,9 @@ static void runDfu()
     lcdInit();
     usb_init();
 
+#ifdef LED
     lnPinMode(LED, lnOUTPUT);
+#endif
     lnPinMode(LED2, lnOUTPUT);
     lnPinMode(LED3, lnOUTPUT);
     bool led = false;
@@ -520,7 +530,9 @@ static void runDfu()
         if (sysTick > nextTick)
         {
             nextTick += 100;
+#ifdef LED
             lnDigitalWrite(LED, led);
+#endif
             lnDigitalWrite(LED2, led);
             lnDigitalWrite(LED3, led);
             led = !led;

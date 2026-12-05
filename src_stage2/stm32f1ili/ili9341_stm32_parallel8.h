@@ -169,7 +169,11 @@ AFIO_MAPR_SWJ_CFG_JTAG_OFF_SW_OFF: JTAG-DP disabled and SW-DP disabled
 #define ILI_WR_STROBE                                                                                                  \
     {                                                                                                                  \
         ILI_WR_ACTIVE;                                                                                                 \
+        __asm__("nop");                                                                                                \
+        __asm__("nop");                                                                                                \
+        __asm__("nop");                                                                                                \
         ILI_WR_IDLE;                                                                                                   \
+        __asm__("nop");                                                                                                \
     }
 #define ILI_RD_STROBE                                                                                                  \
     {                                                                                                                  \
