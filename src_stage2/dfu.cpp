@@ -102,9 +102,7 @@ static int is_gd32(void)
 
 static int get_effective_flash_kb()
 {
-    int flash_size = lnCpuID::flashSize();
-    const int max_flash = FLASH_BOOTLDR_SIZE_KB + FLASH_APP_SIZE_KB;
-    return (flash_size > max_flash) ? max_flash : flash_size;
+    return FLASH_BOOTLDR_SIZE_KB + FLASH_APP_SIZE_KB;
 }
 
 /**
@@ -115,8 +113,9 @@ static int get_effective_flash_kb()
  * ST DfuSe host utility. The bootloader area is always reported as
  * read-only and the remaining flash as programmable.
  *
- * The available user-flash size is computed from the chip's flashSize()
- * capped to FLASH_BOOTLDR_SIZE_KB + FLASH_APP_SIZE_KB.
+ * Always advertises FLASH_BOOTLDR_SIZE_KB (8 kB) for the bootloader and
+ * FLASH_APP_SIZE_KB (120 kB) for the application, regardless of the
+ * chip-reported flash density.
  */
 static void prepare_memory_layout()
 {
