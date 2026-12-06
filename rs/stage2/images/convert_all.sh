@@ -10,11 +10,11 @@ CONVERTER="${IMAGECONVERT_RS:-/home/fx/workspace/imageconvert-rs/target/release/
 mkdir -p "${OUT_DIR}"
 
 "${CONVERTER}" "${SRC_DIR}/dfu_usb.png" "${OUT_DIR}/dfu_usb.rs" \
-    --format mono1 --invert --heatshrink -w 8 -l 7 --name DFU_USB
+    --format mono1 --invert --heatshrink -w 9 -l 8 --name DFU_USB
 
 for i in $(seq 0 23); do
     "${CONVERTER}" "${SRC_DIR}/frame_${i}.gif" "${OUT_DIR}/frame_${i}.rs" \
-        --format mono1 --invert --heatshrink -w 8 -l 7 --resize 112x72 --name "FRAME_${i}"
+        --format mono1 --invert --heatshrink -w 9 -l 8 --resize 224x144 --name "FRAME_${i}"
 done
 
 {

@@ -226,9 +226,10 @@ impl<'a> BitReader<'a> {
 }
 
 pub(crate) fn decode_heatshrink_8_4(compressed: &[u8], total_bytes: usize, mut emit: impl FnMut(u8)) {
+    const WIN_MASK: u16 = 0x1FF;
     let mut reader = BitReader::new(compressed);
-    let mut window = [0u8; 256];
-    let mut head = 0u8;
+    let mut window = [0u8; 512];
+    let mut head = 0u16;
     let mut written = 0usize;
 
     while written < total_bytes {
@@ -241,16 +242,16 @@ pub(crate) fn decode_heatshrink_8_4(compressed: &[u8], total_bytes: usize, mut e
                 Some(v) => v as u8,
                 None => break,
             };
-            window[head as usize] = b;
-            head = head.wrapping_add(1);
+            window[(head & WIN_MASK) as usize] = b;
+            head = head.wrapping_add(1) & WIN_MASK;
             emit(b);
             written += 1;
         } else {
-            let dist = match reader.read_bits(8) {
-                Some(v) => (v as u8).wrapping_add(1),
+            let dist = match reader.read_bits(9) {
+                Some(v) => v.wrapping_add(1),
                 None => break,
             };
-            let len = match reader.read_bits(7) {
+            let len = match reader.read_bits(8) {
                 Some(v) => (v as usize) + 1,
                 None => break,
             };
@@ -258,10 +259,10 @@ pub(crate) fn decode_heatshrink_8_4(compressed: &[u8], total_bytes: usize, mut e
                 if written >= total_bytes {
                     break;
                 }
-                let idx = head.wrapping_sub(dist);
+                let idx = head.wrapping_sub(dist) & WIN_MASK;
                 let b = window[idx as usize];
-                window[head as usize] = b;
-                head = head.wrapping_add(1);
+                window[(head & WIN_MASK) as usize] = b;
+                head = head.wrapping_add(1) & WIN_MASK;
                 emit(b);
                 written += 1;
             }

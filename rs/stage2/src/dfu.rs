@@ -310,7 +310,8 @@ pub fn run_dfu() -> ! {
     loop {
         usb::poll();
         let ctx = unsafe { DFU.get_mut() };
-        if ctx.state == DfuState::Manifest {
+        if ctx.state == DfuState::Manifest && usb::control_idle() {
+            delay_ms(10);
             full_system_reset();
         }
         let now = ticks();
