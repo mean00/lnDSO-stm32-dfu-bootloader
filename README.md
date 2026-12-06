@@ -51,3 +51,4 @@ dfu-util -d 1d50:6060 -a 0 -s 0x08002000:leave -D firmware.bin
 ## Credits
 
 Derived from the Swindle / STM32F103 DFU bootloader, using a minimal subset of the Esprit HAL (`esprit_mini/`), a poll-based USB DFU stack based on `libopencm3`, and `heatshrink` for bitmap decompression.
+Assisted by Gemini and Deepseek.
