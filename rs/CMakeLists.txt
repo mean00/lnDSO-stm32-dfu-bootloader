@@ -61,3 +61,18 @@ add_custom_command(TARGET lndso150_bootloader POST_BUILD
     COMMAND "${CMAKE_SIZE}" --format=berkeley "$<TARGET_FILE:lndso150_bootloader>"
     COMMENT "Generating binary and memory summary"
 )
+
+find_program(CARGO_EXECUTABLE cargo REQUIRED)
+add_custom_target(clippy
+    COMMAND "${CMAKE_COMMAND}" -E env "STAGE2_BIN_PATH=${STAGE2_BIN}"
+            "${CARGO_EXECUTABLE}" clippy
+            --manifest-path "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml"
+            --target "${Rust_CARGO_TARGET}"
+            --target-dir "${CMAKE_BINARY_DIR}/rust_clippy_target"
+            --offline
+            -- -D warnings
+    DEPENDS swindle_gd_stage2
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    USES_TERMINAL
+    COMMENT "Running cargo clippy on Rust workspace"
+)
