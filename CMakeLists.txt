@@ -55,7 +55,7 @@ add_library(miniEsprit STATIC
 target_link_libraries(miniEsprit PUBLIC bootloader_common)
 
 # Stage 1: Flash-resident bootloader
-add_executable(swindle_gd_bootloader
+add_executable(lndso150_bootloader
     src_stage1/main.cpp
     src_stage1/ch32_crc.c
     src_common/stubs.cpp
@@ -64,22 +64,22 @@ add_executable(swindle_gd_bootloader
     arm_gd32fx/vector_table.S
 )
 add_subdirectory(src_stage2)
-add_dependencies(swindle_gd_bootloader swindle_gd_stage2)
-target_include_directories(swindle_gd_bootloader PRIVATE src_common src_stage1 ${CMAKE_BINARY_DIR}/src_stage2)
-target_link_libraries(swindle_gd_bootloader PRIVATE miniEsprit m)
-target_link_options(swindle_gd_bootloader PRIVATE
+add_dependencies(lndso150_bootloader swindle_gd_stage2)
+target_include_directories(lndso150_bootloader PRIVATE src_common src_stage1 ${CMAKE_BINARY_DIR}/src_stage2)
+target_link_libraries(lndso150_bootloader PRIVATE miniEsprit m)
+target_link_options(lndso150_bootloader PRIVATE
     "-T${CMAKE_CURRENT_BINARY_DIR}/linker_script.ld"
-    "-Wl,-Map,$<TARGET_FILE:swindle_gd_bootloader>.map"
+    "-Wl,-Map,$<TARGET_FILE:lndso150_bootloader>.map"
 )
 
 if(USE_GD32_CRYSTALLESS)
-  set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm_nocrystal)
+  set_target_properties(lndso150_bootloader PROPERTIES OUTPUT_NAME lndso150_bootloader_arm_nocrystal)
 else()
-  set_target_properties(swindle_gd_bootloader PROPERTIES OUTPUT_NAME swindle_gd_bootloader_arm)
+  set_target_properties(lndso150_bootloader PROPERTIES OUTPUT_NAME lndso150_bootloader_arm)
 endif()
 
-add_custom_command(TARGET swindle_gd_bootloader POST_BUILD
-    COMMAND "${CMAKE_OBJCOPY}" -Obinary "$<TARGET_FILE:swindle_gd_bootloader>" "$<TARGET_FILE:swindle_gd_bootloader>.bin"
-    COMMAND "${CMAKE_SIZE}" --format=berkeley "$<TARGET_FILE:swindle_gd_bootloader>"
+add_custom_command(TARGET lndso150_bootloader POST_BUILD
+    COMMAND "${CMAKE_OBJCOPY}" -Obinary "$<TARGET_FILE:lndso150_bootloader>" "$<TARGET_FILE:lndso150_bootloader>.bin"
+    COMMAND "${CMAKE_SIZE}" --format=berkeley "$<TARGET_FILE:lndso150_bootloader>"
     COMMENT "Generating binary and memory summary"
 )
