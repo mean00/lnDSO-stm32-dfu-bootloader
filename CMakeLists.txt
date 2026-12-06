@@ -11,6 +11,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
 option(USE_GD32_CRYSTALLESS "Use GD32 internal 48 MHz RC oscillator (crystal-less USB)" OFF)
+option(USE_RUST "Build bootloader using Rust workspace in rs/" ON)
 
 # MCU / memory layout parameters (used by configure_file templates)
 set(LN_MCU_RAM_SIZE 20)
@@ -24,7 +25,7 @@ set(APP_SIZE 120)
 set(APP_START 0x8000000)
 
 configure_file(flash_config.h.in "${CMAKE_CURRENT_BINARY_DIR}/flash_config.h" @ONLY)
-configure_file(src_common/memory_config.h.in "${CMAKE_CURRENT_BINARY_DIR}/memory_config.h" @ONLY)
+configure_file(cpp/src_common/memory_config.h.in "${CMAKE_CURRENT_BINARY_DIR}/memory_config.h" @ONLY)
 configure_file(clang.lld.in "${CMAKE_CURRENT_BINARY_DIR}/linker_script.ld" @ONLY)
 
 # Shared compile settings for all bootloader targets
@@ -32,7 +33,7 @@ add_library(bootloader_common INTERFACE)
 target_include_directories(bootloader_common INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${CMAKE_CURRENT_BINARY_DIR}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/esprit_mini/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cpp/esprit_mini/include"
 )
 target_compile_definitions(bootloader_common INTERFACE
     VERSION="0.1"
@@ -43,43 +44,8 @@ target_compile_definitions(bootloader_common INTERFACE
 )
 target_compile_options(bootloader_common INTERFACE -fno-builtin-memcpy)
 
-# Minimal Esprit HAL
-add_library(miniEsprit STATIC
-    esprit_mini/systemHelper.cpp
-    esprit_mini/lnGPIO.cpp
-    esprit_mini/systemAlloc.cpp
-    esprit_mini/lnRCU.cpp
-    esprit_mini/lnCpuID_arm_gd32fx.cpp
-    esprit_mini/lnIRQ_arm_gd32fx.cpp
-)
-target_link_libraries(miniEsprit PUBLIC bootloader_common)
-
-# Stage 1: Flash-resident bootloader
-add_executable(lndso150_bootloader
-    src_stage1/main.cpp
-    src_stage1/ch32_crc.c
-    src_common/stubs.cpp
-    arm_gd32fx/start.S
-    arm_gd32fx/start.cpp
-    arm_gd32fx/vector_table.S
-)
-add_subdirectory(src_stage2)
-add_dependencies(lndso150_bootloader swindle_gd_stage2)
-target_include_directories(lndso150_bootloader PRIVATE src_common src_stage1 ${CMAKE_BINARY_DIR}/src_stage2)
-target_link_libraries(lndso150_bootloader PRIVATE miniEsprit m)
-target_link_options(lndso150_bootloader PRIVATE
-    "-T${CMAKE_CURRENT_BINARY_DIR}/linker_script.ld"
-    "-Wl,-Map,$<TARGET_FILE:lndso150_bootloader>.map"
-)
-
-if(USE_GD32_CRYSTALLESS)
-  set_target_properties(lndso150_bootloader PROPERTIES OUTPUT_NAME lndso150_bootloader_arm_nocrystal)
+if(USE_RUST)
+  add_subdirectory(rs)
 else()
-  set_target_properties(lndso150_bootloader PROPERTIES OUTPUT_NAME lndso150_bootloader_arm)
+  add_subdirectory(cpp)
 endif()
-
-add_custom_command(TARGET lndso150_bootloader POST_BUILD
-    COMMAND "${CMAKE_OBJCOPY}" -Obinary "$<TARGET_FILE:lndso150_bootloader>" "$<TARGET_FILE:lndso150_bootloader>.bin"
-    COMMAND "${CMAKE_SIZE}" --format=berkeley "$<TARGET_FILE:lndso150_bootloader>"
-    COMMENT "Generating binary and memory summary"
-)
