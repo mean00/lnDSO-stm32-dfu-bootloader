@@ -109,13 +109,18 @@ fn fill_screen(color: u16) {
     }
 }
 
+#[inline(never)]
+fn wait_lcd() {
+    delay_nops(100);
+}
+
 fn read_8bit() -> u8 {
-    delay_nops(100);
+    wait_lcd();
     gpio::digital_write(PA6, false);
-    delay_nops(100);
+    wait_lcd();
     let v = (gpio::port_istat(Port::B) & 0xFF) as u8;
     gpio::digital_write(PA6, true);
-    delay_nops(100);
+    wait_lcd();
     v
 }
 
@@ -245,7 +250,7 @@ pub(crate) fn decode_heatshrink_8_4(compressed: &[u8], total_bytes: usize, mut e
                 Some(v) => (v as u8).wrapping_add(1),
                 None => break,
             };
-            let len = match reader.read_bits(4) {
+            let len = match reader.read_bits(7) {
                 Some(v) => (v as usize) + 1,
                 None => break,
             };

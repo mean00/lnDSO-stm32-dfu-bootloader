@@ -27,7 +27,7 @@ pub fn lock() {
     fmc().ctl.set_bits(FLASH_CR_LOCK);
 }
 
-#[inline(always)]
+#[inline(never)]
 fn wait_last_operation() {
     let f = fmc();
     while (f.stat.read() & FLASH_SR_BSY) != 0 {}
