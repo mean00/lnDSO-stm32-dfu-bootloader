@@ -917,6 +917,11 @@ static void _usbd_ep_setup(uint8_t addr, uint8_t type, uint16_t max_size)
  * This function must be called periodically from the main loop
  * (poll-based USB stack, no interrupts used).
  */
+bool usb_control_idle()
+{
+    return usb_fsm_state == IDLE;
+}
+
 void do_usb_poll()
 {
     uint16_t istr = *USB_ISTR_REG;
@@ -925,6 +930,9 @@ void do_usb_poll()
     {
         USB_CLR_ISTR_RESET();
         usb_pm_top = USBD_PM_TOP;
+        usb_fsm_state = IDLE;
+        usb_force_nak[0] = 0;
+        usb_complete_cb = 0;
 
         _usbd_ep_setup(0, USB_ENDPOINT_ATTR_CONTROL, dev_desc.bMaxPacketSize0);
         // Set driver addr to zero

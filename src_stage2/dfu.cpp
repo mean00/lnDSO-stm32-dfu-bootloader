@@ -257,7 +257,7 @@ static void usbdfu_getstatus_complete(struct usb_setup_data *req)
 
                 // Clear this page here.
                 uint32_t baseaddr = read_u32(prog.buf + 1);
-                if (baseaddr >= start_addr && baseaddr + DFU_TRANSFER_SIZE <= end_addr)
+                if (baseaddr >= start_addr && baseaddr + get_flash_page_size() <= end_addr)
                 {
                     if (!_flash_page_is_erased(baseaddr))
                         _flash_erase_page(baseaddr);
@@ -521,7 +521,7 @@ static void runDfu()
             // USB device must detach, we just reset...
             _full_system_reset();
         }
-        if ((int32_t)(sysTick - nextAnimTick) >= 0)
+        if ((int32_t)(sysTick - nextAnimTick) >= 0 && usb_control_idle())
         {
             nextAnimTick += 50;
             lcdNextAnimFrame();

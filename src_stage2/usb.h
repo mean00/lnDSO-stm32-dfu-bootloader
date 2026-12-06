@@ -474,3 +474,4 @@ enum usb_language_id
 #define DFU_TRANSFER_SIZE 4096
 void usb_init();
 void do_usb_poll();
+bool usb_control_idle();
