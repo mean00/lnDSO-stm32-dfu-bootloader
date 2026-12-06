@@ -67,7 +67,7 @@ def firmware_image(build_dir: Path):
 
     LnDSO150 (GD32/CH32) builds end with a checksummed `.elf.ck_bin`; 
     """
-    for pattern in ("*.ck_bin", "*.elf.bin", "*.bin"):
+    for pattern in ("*.ck_bin", "*.elf.bin", "*.bin", "*/*.ck_bin", "*/*.elf.bin", "*/*.bin"):
         images = sorted(build_dir.glob(pattern))
         if images:
             return images[0]
