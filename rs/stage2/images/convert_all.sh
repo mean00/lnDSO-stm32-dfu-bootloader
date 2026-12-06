@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
-SRC_DIR="${REPO_ROOT}/cpp/src_stage2/gfx"
+SRC_DIR="${SCRIPT_DIR}"
 OUT_DIR="${REPO_ROOT}/rs/stage2/src/images"
 CONVERTER="${IMAGECONVERT_RS:-/home/fx/workspace/imageconvert-rs/target/release/imageconvert-rs}"
 

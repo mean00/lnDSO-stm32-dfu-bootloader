@@ -41,6 +41,53 @@ fn chain_to(target_addr: u32) -> ! {
     }
 }
 
+unsafe extern "C" {
+    static __data_start__: u32;
+    static __data_end__: u32;
+    static __bss_start__: u32;
+    static __bss_end__: u32;
+    static _lm_rom_img_cfgp: u32;
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn start_c() -> ! {
+    unsafe {
+        let mut src = core::ptr::read_volatile(&_lm_rom_img_cfgp) as *const u32;
+        let mut dst = core::ptr::addr_of!(__data_start__) as *mut u32;
+        let data_end = core::ptr::addr_of!(__data_end__) as *mut u32;
+
+        // Preserve first 8 bytes of SRAM (DFU reboot magic marker)
+        let ram0_ptr = addr::SRAM_BASE as *mut u32;
+        let ram1_ptr = (addr::SRAM_BASE + 4) as *mut u32;
+        let ram0 = core::ptr::read_volatile(ram0_ptr);
+        let ram1 = core::ptr::read_volatile(ram1_ptr);
+
+        while dst < data_end {
+            core::ptr::write_volatile(dst, core::ptr::read_volatile(src));
+            dst = dst.add(1);
+            src = src.add(1);
+        }
+
+        let mut bss = core::ptr::addr_of!(__bss_start__) as *mut u32;
+        let bss_end = core::ptr::addr_of!(__bss_end__) as *mut u32;
+        while bss < bss_end {
+            core::ptr::write_volatile(bss, 0);
+            bss = bss.add(1);
+        }
+
+        // Restore preserved SRAM bytes before entering main()
+        core::ptr::write_volatile(ram0_ptr, ram0);
+        core::ptr::write_volatile(ram1_ptr, ram1);
+    }
+
+    main()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn fault() -> ! {
+    deadEnd(5)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn main() -> ! {
     let app_base = addr::FLASH_BASE + FLASH_BOOTLDR_SIZE_KB * 1024;

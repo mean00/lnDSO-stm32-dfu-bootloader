@@ -15,6 +15,7 @@ set(CMAKE_SIZE "${CLANG_PATH}/llvm-size" CACHE FILEPATH "llvm-size executable")
 
 set(CMAKE_EXECUTABLE_SUFFIX_C ".elf")
 set(CMAKE_EXECUTABLE_SUFFIX_CXX ".elf")
+set(CMAKE_EXECUTABLE_SUFFIX_ASM ".elf")
 
 set(_ARCH_FLAGS "--target=armv7m-none-eabi -mcpu=cortex-m3 -mfloat-abi=soft")
 set(_COMMON_FLAGS "${_ARCH_FLAGS} -Oz -flto -g3 -gdwarf-4 -ffunction-sections -fdata-sections")

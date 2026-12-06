@@ -37,12 +37,7 @@ add_dependencies(_cargo-build_stage1 swindle_gd_stage2)
 
 add_executable(lndso150_bootloader
     "${CMAKE_SOURCE_DIR}/arm_gd32fx/start.S"
-    "${CMAKE_SOURCE_DIR}/arm_gd32fx/start.cpp"
     "${CMAKE_SOURCE_DIR}/arm_gd32fx/vector_table.S"
-)
-target_include_directories(lndso150_bootloader PRIVATE
-    "${CMAKE_SOURCE_DIR}/cpp/src_common"
-    "${CMAKE_SOURCE_DIR}/cpp/src_stage1"
 )
 target_link_libraries(lndso150_bootloader PRIVATE bootloader_common stage1 m)
 target_link_options(lndso150_bootloader PRIVATE
