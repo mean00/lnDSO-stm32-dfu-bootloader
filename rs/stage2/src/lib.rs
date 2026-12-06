@@ -3,6 +3,7 @@
 mod dfu;
 mod flash;
 mod gfx;
+mod images;
 mod lcd;
 mod usb;
 
