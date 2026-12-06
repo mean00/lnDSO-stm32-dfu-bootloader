@@ -1,0 +1,15 @@
+[package]
+name = "stage2"
+version = "0.1.0"
+edition.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = []
+crystalless = ["hal/crystalless"]
+dfu_upload = []
+
+[dependencies]
+hal = { path = "../hal" }

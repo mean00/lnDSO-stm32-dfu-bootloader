@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "hal",
+    "stage1",
+    "stage2",
+]
+
+[workspace.package]
+edition = "2024"
+
+[profile.dev]
+debug = true
+opt-level = "z"
+debug-assertions = false
+overflow-checks = false
+panic = "abort"
+lto = "fat"
+codegen-units = 1
+
+[profile.release]
+debug = true
+opt-level = "z"
+debug-assertions = false
+overflow-checks = false
+panic = "abort"
+lto = "fat"
+codegen-units = 1
